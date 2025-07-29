@@ -54,7 +54,6 @@ function love.load()
     outer_circle = Circle({x = 400, y = 300, radius = 30, mode = 'line'})
 
     input = Input()
-    -- Movement bindings
     input:bind('w', 'up')
     input:bind('up', 'up')
     input:bind('s', 'down')
@@ -63,8 +62,6 @@ function love.load()
     input:bind('left', 'left')
     input:bind('d', 'right')
     input:bind('right', 'right')
-    -- Example for add action
-    input:bind('mouse1', 'add')
 end
 
 function love.draw()
