@@ -1,5 +1,7 @@
 Object = require 'libraries/classic/classic'
 Input = require 'libraries/input/input'
+Timer = require 'libraries/hump/timer'
+WF = require 'libraries/windfield/windfield'
 
 function love.run()
     if love.math then love.math.setRandomSeed(os.time()) end
@@ -50,9 +52,6 @@ function love.load()
     recursiveEnumerate('objects', object_files)
     requireFiles(object_files)
 
-    circle = Circle({x = 400, y = 300, radius = 10 })
-    outer_circle = Circle({x = 400, y = 300, radius = 30, mode = 'line'})
-
     input = Input()
     input:bind('w', 'up')
     input:bind('up', 'up')
@@ -62,16 +61,39 @@ function love.load()
     input:bind('left', 'left')
     input:bind('d', 'right')
     input:bind('right', 'right')
+    input:bind('mouse1', 'pulse_increase')
+    input:bind('mouse2', 'pulse_decrease')
+    input:bind('space', 'jump')
+
+    world = WF.newWorld(0, 400)
+    world:setQueryDebugDrawing(true)
+    player = world:newRectangleCollider(400 - 50/2, 0, 40, 40)
+    platform = world:newRectangleCollider(300, 350, 200, 20)
+    platform:setType('static')  
 end
 
 function love.draw()
-    circle:draw()
-    outer_circle:draw()
+    world:draw()
 end
 
 function love.update(dt)
-    circle:update(dt, input)
-    outer_circle:update(dt, input)
+    world:update(dt)
+
+    local vx, vy = player:getLinearVelocity()
+    local speed = 200
+    local friction = 0.7
+
+    if input:pressed('jump') then
+        player:applyLinearImpulse(0, -800)
+    elseif input:down('left') then
+        player:setLinearVelocity(-speed, vy)
+    elseif input:down('right') then
+        player:setLinearVelocity(speed, vy)
+    else
+        local nvx = vx * friction
+        if math.abs(nvx) < 6 then nvx = 0 end
+        player:setLinearVelocity(nvx, vy)
+    end
 end
 
 function recursiveEnumerate(folder, file_list)
