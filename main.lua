@@ -65,15 +65,17 @@ function love.load()
     input:bind('mouse2', 'pulse_decrease')
     input:bind('space', 'jump')
     input:bind('lshift', 'shift')
+    input:bind('r', 'restart')
 
-    world = WF.newWorld(0, 400)
+    world = WF.newWorld(0, 1000)
     world:setQueryDebugDrawing(true)
     world:addCollisionClass('Platform')
     world:addCollisionClass('Player')
     world:addCollisionClass('PlatformLeft')
     world:addCollisionClass('PlatformRight')
-    player = world:newRectangleCollider(400 - 50/2, 0, 40, 40)
+    player = world:newBSGRectangleCollider(100, 100, 40, 80, 14)
     player:setCollisionClass('Player')
+    player:setFixedRotation(true)
     platform = world:newRectangleCollider(0, 350, 800, 20)
     platformLeft = world:newRectangleCollider(0, 0, 20, 600)
     platformRight = world:newRectangleCollider(780, 0, 20, 600)
@@ -86,8 +88,6 @@ function love.load()
     
     dashDistance = 100       -- exact units to move during a dash
     dashDuration = 0.18      -- how long the dash lasts (seconds)
-    dashCooldown = 0.5       -- seconds between allowed dashes
-    dashTimer = 0            -- cooldown timer
     dashActive = false       -- whether a dash is currently running
     dashTimeLeft = 0         -- remaining time for the active dash
     dashDirection = 0        -- -1 for left, 1 for right
@@ -104,20 +104,15 @@ function love.update(dt)
 
     vx, vy = player:getLinearVelocity()
 
-    if dashTimer and dashTimer > 0 then
-        dashTimer = math.max(0, dashTimer - dt)
-    end
-
     if player:enter("Platform") then
         grounded = true
     elseif player:exit("Platform") then
         grounded = false
     end
 
-    if input:pressed('shift') and dashTimer == 0 then
+    if input:pressed('shift') and not dashActive then
         dashActive = true
         dashTimeLeft = dashDuration
-        dashTimer = dashCooldown
         local dashSpeed = dashDistance / dashDuration
 
         if input:down('left') then
@@ -150,7 +145,12 @@ function love.update(dt)
 
     -- Jump
     if input:pressed('jump') and grounded then
-        player:applyLinearImpulse(0, -800)
+        player:applyLinearImpulse(0, -2000)
+    end
+
+    -- Restart
+    if input:pressed("restart") then
+        player:setPosition(400, 0)
     end
 end
 
