@@ -65,6 +65,7 @@ function love.load()
     input:bind('mouse2', 'pulse_decrease')
     input:bind('space', 'jump')
     input:bind('lshift', 'shift')
+    input:bind('rshift', 'shift')
     input:bind('r', 'restart')
 
     world = WF.newWorld(0, 1000)
@@ -86,13 +87,17 @@ function love.load()
     platformLeft:setCollisionClass('PlatformLeft')
     platformRight:setCollisionClass('PlatformRight')
     
-    dashDistance = 100       -- exact units to move during a dash
-    dashDuration = 0.18      -- how long the dash lasts (seconds)
-    dashActive = false       -- whether a dash is currently running
-    dashTimeLeft = 0         -- remaining time for the active dash
-    dashDirection = 0        -- -1 for left, 1 for right
+    dashDistance = 100
+    dashDuration = 0.18
+    dashActive = false
+    dashTimeLeft = 0
+    dashSpeed = dashDistance / dashDuration
     friction = 0.7
     playerSpeed = 200
+    playerDirection = 0
+    postDashDelay = 0.3
+    postDashTimer = 0
+    continuing = false
 end
 
 function love.draw()
@@ -110,40 +115,47 @@ function love.update(dt)
         grounded = false
     end
 
-    if input:pressed('shift') and not dashActive then
-        dashActive = true
-        dashTimeLeft = dashDuration
-        local dashSpeed = dashDistance / dashDuration
+    if input:down('left') then playerDirection = -1
+    elseif input:down('right') then playerDirection = 1
+    else playerDirection = 0 end
 
-        if input:down('left') then
-            dashDirection = -1
-            player:setLinearVelocity(dashDirection * dashSpeed, vy)
-        elseif input:down('right') then
-            dashDirection = 1
-            player:setLinearVelocity(dashDirection * dashSpeed, vy)
-        end
+    if dashActive or continuing then
+        player:setLinearVelocity(dashSpeed * playerDirection, vy)
+    elseif playerDirection ~= 0 then
+        player:setLinearVelocity(playerSpeed * playerDirection, vy)
+    else
+        applyHorizontalFriction()
+    end
+
+    if input:pressed('shift') and not dashActive and playerDirection ~= 0 then
+        enableDash()
     end
 
     if dashActive then
         dashTimeLeft = dashTimeLeft - dt
-        local dashSpeed = dashDistance / dashDuration
-        player:setLinearVelocity(dashDirection * dashSpeed, vy)
-
+        player:setLinearVelocity(dashSpeed * playerDirection, vy)
         if dashTimeLeft <= 0 then
             dashActive = false
-            applyHorizontalFriction()
-        end
-    else
-        if input:down('left') then
-            player:setLinearVelocity(-playerSpeed, vy)
-        elseif input:down('right') then
-            player:setLinearVelocity(playerSpeed, vy)
-        else
-            applyHorizontalFriction()
+            postDashTimer = postDashDelay
         end
     end
 
-    -- Jump
+    if postDashTimer > 0 then
+        postDashTimer = postDashTimer - dt
+        if postDashTimer <= 0 then
+            if input:down('shift') and playerDirection ~= 0 then
+                continuing = true
+            else
+                applyHorizontalFriction()
+            end
+        end
+    end
+
+    if continuing and not input:down('shift') then
+        continuing = false
+        applyHorizontalFriction()
+    end
+
     if input:pressed('jump') and grounded then
         player:applyLinearImpulse(0, -2000)
     end
@@ -151,6 +163,12 @@ function love.update(dt)
     -- Restart
     if input:pressed("restart") then
         player:setPosition(400, 0)
+        dashActive = false
+        dashTimeLeft = 0
+        postDashPending = false
+        postDashTimeLeft = 0
+        continueDashActive = false
+        player:setLinearVelocity(0, 0)
     end
 end
 
@@ -162,6 +180,14 @@ function applyHorizontalFriction()
     -- (absolute means that if the number is negative we will take it's positive value)
     if math.abs(nvx) < 6 then nvx = 0 end
     player:setLinearVelocity(nvx, vy)
+end
+
+function enableDash()
+    dashActive = true
+    dashTimeLeft = dashDuration
+    postDashPending = false
+    postDashTimeLeft = 0
+    continueDashActive = false
 end
 
 function recursiveEnumerate(folder, file_list)
