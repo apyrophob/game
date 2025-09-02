@@ -2,6 +2,7 @@ Object = require 'libraries/classic/classic'
 Input = require 'libraries/input/input'
 Timer = require 'libraries/hump/timer'
 WF = require 'libraries/windfield/windfield'
+Camera = require 'libraries/hump/camera'
 
 function love.run()
     if love.math then love.math.setRandomSeed(os.time()) end
@@ -69,6 +70,7 @@ function love.load()
     input:bind('r', 'restart')
 
     world = WF.newWorld(0, 1000)
+    camera = Camera()
     world:setQueryDebugDrawing(true)
     world:addCollisionClass('Platform')
     world:addCollisionClass('Player')
@@ -101,13 +103,16 @@ function love.load()
 end
 
 function love.draw()
-    world:draw()
+    camera:attach()
+        world:draw()
+    camera:detach()
 end
 
 function love.update(dt)
     world:update(dt)
 
     vx, vy = player:getLinearVelocity()
+    x, y = player:getWorldCenter()
 
     if player:enter("Platform") then
         grounded = true
@@ -119,8 +124,10 @@ function love.update(dt)
     elseif input:down('right') then playerDirection = 1
     else playerDirection = 0 end
 
-    if dashActive or continuing then
+    if dashActive then
         player:setLinearVelocity(dashSpeed * playerDirection, vy)
+    elseif continuing then
+        player:setLinearVelocity(playerSpeed * 2 * playerDirection, vy)
     elseif playerDirection ~= 0 then
         player:setLinearVelocity(playerSpeed * playerDirection, vy)
     else
@@ -170,6 +177,8 @@ function love.update(dt)
         continueDashActive = false
         player:setLinearVelocity(0, 0)
     end
+
+    camera:lookAt(x, y)
 end
 
 function applyHorizontalFriction()
