@@ -64,7 +64,7 @@ function love.load()
     input:bind('right', 'right')
     input:bind('mouse1', 'pulse_increase')
     input:bind('mouse2', 'pulse_decrease')
-    input:bind('space', 'jump')
+    input:bind('w', 'jump')
     input:bind('lshift', 'shift')
     input:bind('rshift', 'shift')
     input:bind('r', 'restart')
@@ -100,6 +100,7 @@ function love.load()
     postDashDelay = 0.3
     postDashTimer = 0
     continuing = false
+    jumpHeight = -600
 end
 
 function love.draw()
@@ -163,8 +164,13 @@ function love.update(dt)
         applyHorizontalFriction()
     end
 
-    if input:pressed('jump') and grounded then
-        player:applyLinearImpulse(0, -2000)
+    -- variable jump height
+    if input:down('jump') and grounded then
+        player:setLinearVelocity(0, jumpHeight)
+    else
+        if input:released('jump') then
+            player:setLinearVelocity(0, vy * 0.4)
+        end
     end
 
     -- Restart
